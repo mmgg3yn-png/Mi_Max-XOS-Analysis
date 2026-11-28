@@ -17,7 +17,7 @@ new file mode 100644
 index 0000000000000000000000000000000000000000..0000000000000000000000000000000000000000
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/qs/MiMaxTileLayout.java
-@@ -0,0 +1,147 @@
+@@ -105,9 +105,7 @@ public class QSPanel extends LinearLayout implements Tunable, Callback {
 +/*
 + * Copyright (C) 2026 Mi_Max
 + *
@@ -36,7 +36,6 @@ index 0000000000000000000000000000000000000000..00000000000000000000000000000000
 +package com.android.systemui.qs;
 +
 +import android.content.Context;
-+import android.content.res.ColorStateList;
 +import android.content.res.Resources;
 +import android.graphics.Color;
 +import android.util.AttributeSet;
@@ -78,12 +77,16 @@ index 0000000000000000000000000000000000000000..00000000000000000000000000000000
 +    }
 +
 +    @Override
++    protected LayoutParams generateDefaultLayoutParams() {
++        return new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
++    }
++
++    @Override
 +    public void addTile(TileRecord tile) {
 +        if (mRecords.contains(tile)) return;
 +        mRecords.add(tile);
 +        tile.tile.setListening(this, mListening);
-+        tile.tileView.setBackgroundTintList(
-+                ColorStateList.valueOf(Color.rgb(42, 45, 53)));
++        tile.tileView.setBackgroundColor(Color.rgb(42, 45, 53));
 +        addView(tile.tileView);
 +        requestLayout();
 +    }
