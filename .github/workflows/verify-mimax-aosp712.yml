@@ -16,7 +16,6 @@ permissions:
 
 jobs:
   build-systemui:
-    # A full Nougat source checkout is large; free space before syncing.
     runs-on: ubuntu-22.04
     timeout-minutes: 360
     steps:
@@ -36,52 +35,68 @@ jobs:
           ref: mimax-control-center-aosp-7.1.2
           path: project
 
-      - name: Install host build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y git-core gnupg flex bison build-essential zip curl             zlib1g-dev gcc-multilib g++-multilib libc6-dev-i386 lib32ncurses5-dev             x11proto-core-dev libx11-dev lib32z1-dev libgl1-mesa-dev libxml2-utils             xsltproc unzip python2
-
-      - name: Install repo tool
-        run: |
-          mkdir -p "$HOME/bin"
-          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"
-          chmod a+x "$HOME/bin/repo"
-          echo "$HOME/bin" >> "$GITHUB_PATH"
-
-      - name: Sync complete AOSP 7.1.2 source
-        run: |
-          mkdir aosp
-          cd aosp
-          repo init -u https://android.googlesource.com/platform/manifest -b android-7.1.2_r39 --depth=1
-          repo sync -c -j2 --no-tags --optimized-fetch
-
-      - name: Apply Mi_Max native QS implementation
-        run: |
-          git -C aosp/frameworks/base apply --check "$GITHUB_WORKSPACE/project/mimax-control-center/patches/0001-mimax-native-qs-layout.patch"
-          git -C aosp/frameworks/base apply "$GITHUB_WORKSPACE/project/mimax-control-center/patches/0001-mimax-native-qs-layout.patch"
-          git -C aosp/frameworks/base diff --check
-
-      - name: Build real SystemUI APK
+      # Nougat's build system requires the legacy Java 8 / Python 2 toolchain.
+      # Keep those dependencies isolated from the modern GitHub runner.
+      - name: Sync, patch, build and package in legacy Ubuntu container
         shell: bash
         run: |
-          set -euxo pipefail
-          cd aosp
-          source build/envsetup.sh
-          lunch aosp_arm-userdebug
-          make -j2 SystemUI
-          APK="$(find out/target/product -path '*/system/priv-app/SystemUI/SystemUI.apk' -type f -print -quit)"
-          if [[ -z "$APK" ]]; then
-            APK="$(find out/target/common/obj/APPS/SystemUI_intermediates -name package.apk -type f -print -quit)"
-          fi
-          test -s "$APK"
-          mkdir -p "$GITHUB_WORKSPACE/project/mimax-control-center/out"
-          cp "$APK" "$GITHUB_WORKSPACE/project/mimax-control-center/out/SystemUI.apk"
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/aosp"
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            ubuntu:18.04 bash -euxo pipefail -c '
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                ca-certificates git-core gnupg flex bison build-essential zip curl \
+                zlib1g-dev gcc-multilib g++-multilib libc6-dev-i386 \
+                lib32ncurses5-dev x11proto-core-dev libx11-dev lib32z1-dev \
+                libgl1-mesa-dev libxml2-utils xsltproc unzip python2.7 \
+                openjdk-8-jdk liblz4-tool
+              ln -sf /usr/bin/python2.7 /usr/local/bin/python
+              export JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
+              export PATH="$JAVA_HOME/bin:$PATH"
+              java -version
+              python --version
 
-      - name: Package Magisk module
+              mkdir -p /root/bin
+              curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /root/bin/repo
+              chmod 0755 /root/bin/repo
+              export PATH="/root/bin:$PATH"
+
+              cd /workspace/aosp
+              repo init -u https://android.googlesource.com/platform/manifest \
+                -b android-7.1.2_r39 --depth=1
+              repo sync -c -j2 --no-tags --optimized-fetch --fail-fast
+
+              git -C frameworks/base apply --check \
+                /workspace/project/mimax-control-center/patches/0001-mimax-native-qs-layout.patch
+              git -C frameworks/base apply \
+                /workspace/project/mimax-control-center/patches/0001-mimax-native-qs-layout.patch
+              git -C frameworks/base diff --check
+
+              source build/envsetup.sh
+              lunch aosp_arm-userdebug
+              make -j2 SystemUI
+
+              APK="$(find out/target/product -path "*/system/priv-app/SystemUI/SystemUI.apk" -type f -print -quit)"
+              if [ -z "$APK" ]; then
+                APK="$(find out/target/common/obj/APPS/SystemUI_intermediates -name package.apk -type f -print -quit)"
+              fi
+              test -s "$APK"
+              mkdir -p /workspace/project/mimax-control-center/out
+              cp "$APK" /workspace/project/mimax-control-center/out/SystemUI.apk
+              bash /workspace/project/mimax-control-center/tools/package-magisk.sh \
+                /workspace/project/mimax-control-center/out/SystemUI.apk
+              test -s /workspace/project/mimax-control-center/out/Mi_Max_Control_Center-AOSP-7.1.2.zip
+            '
+
+      - name: Verify output files
         run: |
-          sudo apt-get install -y zip
-          bash project/mimax-control-center/tools/package-magisk.sh project/mimax-control-center/out/SystemUI.apk
+          test -s project/mimax-control-center/out/SystemUI.apk
           test -s project/mimax-control-center/out/Mi_Max_Control_Center-AOSP-7.1.2.zip
+          unzip -t project/mimax-control-center/out/Mi_Max_Control_Center-AOSP-7.1.2.zip
 
       - name: Upload APK and Magisk ZIP
         uses: actions/upload-artifact@v4
