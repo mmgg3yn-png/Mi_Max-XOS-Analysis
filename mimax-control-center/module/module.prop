@@ -1,0 +1,6 @@
+id=mimax_control_center
+name=Mi_Max Control Center (AOSP 7.1.2)
+version=0.1.0
+versionCode=1
+author=Mi_Max
+description=Native Nougat SystemUI quick settings layout port. Requires matching AOSP 7.1.2 SystemUI build.
