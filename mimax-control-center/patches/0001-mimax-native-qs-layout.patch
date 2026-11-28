@@ -1,0 +1,167 @@
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/QSPanel.java b/packages/SystemUI/src/com/android/systemui/qs/QSPanel.java
+index 61812b6d2a26029764207a7625d7bb82ebfeccf0..0000000000000000000000000000000000000000 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/QSPanel.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/QSPanel.java
+@@ -105,9 +105,7 @@ public class QSPanel extends LinearLayout implements Tunable, Callback {
+     }
+ 
+     protected void setupTileLayout() {
+-        mTileLayout = (QSTileLayout) LayoutInflater.from(mContext).inflate(
+-                R.layout.qs_paged_tile_layout, this, false);
++        mTileLayout = new MiMaxTileLayout(mContext);
+         mTileLayout.setListening(mListening);
+         addView((View) mTileLayout);
+     }
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/MiMaxTileLayout.java b/packages/SystemUI/src/com/android/systemui/qs/MiMaxTileLayout.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..0000000000000000000000000000000000000000
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/qs/MiMaxTileLayout.java
+@@ -0,0 +1,145 @@
++/*
++ * Copyright (C) 2026 Mi_Max
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package com.android.systemui.qs;
++
++import android.content.Context;
++import android.content.res.ColorStateList;
++import android.content.res.Resources;
++import android.graphics.Color;
++import android.util.AttributeSet;
++import android.view.View;
++import android.view.ViewGroup;
++
++import com.android.systemui.qs.QSPanel.QSTileLayout;
++import com.android.systemui.qs.QSPanel.TileRecord;
++
++import java.util.ArrayList;
++
++/**
++ * Native Android 7.1 QS tile layout for Mi_Max Control Center.
++ *
++ * Tile behaviour remains owned by the original AOSP QSTile instances. This
++ * class only owns measurement, placement and presentation of their views.
++ */
++public class MiMaxTileLayout extends ViewGroup implements QSTileLayout {
++    private final ArrayList<TileRecord> mRecords = new ArrayList<TileRecord>();
++    private final int mGap;
++    private final int mTileHeight;
++    private boolean mListening;
++    private int mColumns = 2;
++    private int mCellWidth;
++
++    public MiMaxTileLayout(Context context) {
++        this(context, null);
++    }
++
++    public MiMaxTileLayout(Context context, AttributeSet attrs) {
++        super(context, attrs);
++        final float density = getResources().getDisplayMetrics().density;
++        mGap = Math.round(10 * density);
++        mTileHeight = Math.round(88 * density);
++        setClipToPadding(false);
++        setClipChildren(false);
++        setPadding(mGap, mGap, mGap, mGap);
++        setBackgroundColor(Color.rgb(17, 19, 24));
++    }
++
++    @Override
++    public void addTile(TileRecord tile) {
++        if (mRecords.contains(tile)) return;
++        mRecords.add(tile);
++        tile.tile.setListening(this, mListening);
++        tile.tileView.setBackgroundTintList(
++                ColorStateList.valueOf(Color.rgb(42, 45, 53)));
++        addView(tile.tileView);
++        requestLayout();
++    }
++
++    @Override
++    public void removeTile(TileRecord tile) {
++        if (!mRecords.remove(tile)) return;
++        tile.tile.setListening(this, false);
++        removeView(tile.tileView);
++        requestLayout();
++    }
++
++    @Override
++    public int getOffsetTop(TileRecord tile) {
++        return getTop();
++    }
++
++    @Override
++    public boolean updateResources() {
++        final int nextColumns = getResources().getConfiguration().screenWidthDp >= 600
++                ? 3 : 2;
++        final boolean changed = nextColumns != mColumns;
++        mColumns = nextColumns;
++        requestLayout();
++        return changed;
++    }
++
++    @Override
++    public void setListening(boolean listening) {
++        if (mListening == listening) return;
++        mListening = listening;
++        for (TileRecord record : mRecords) {
++            record.tile.setListening(this, listening);
++        }
++    }
++
++    @Override
++    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
++        final int width = MeasureSpec.getSize(widthMeasureSpec);
++        final int availableWidth = Math.max(0, width - getPaddingLeft() - getPaddingRight());
++        final int columns = Math.max(1, mColumns);
++        mCellWidth = Math.max(1, (availableWidth - mGap * (columns - 1)) / columns);
++        final int childWidthSpec = MeasureSpec.makeMeasureSpec(mCellWidth, MeasureSpec.EXACTLY);
++        final int childHeightSpec = MeasureSpec.makeMeasureSpec(mTileHeight, MeasureSpec.EXACTLY);
++
++        int visibleCount = 0;
++        for (TileRecord record : mRecords) {
++            if (record.tileView.getVisibility() == GONE) continue;
++            record.tileView.measure(childWidthSpec, childHeightSpec);
++            visibleCount++;
++        }
++        final int rows = (visibleCount + columns - 1) / columns;
++        final int contentHeight = rows == 0 ? 0
++                : rows * mTileHeight + (rows - 1) * mGap;
++        final int desiredHeight = getPaddingTop() + contentHeight + getPaddingBottom();
++        setMeasuredDimension(resolveSize(width, widthMeasureSpec),
++                resolveSize(desiredHeight, heightMeasureSpec));
++    }
++
++    @Override
++    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
++        final boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
++        final int columns = Math.max(1, mColumns);
++        int visibleIndex = 0;
++        for (TileRecord record : mRecords) {
++            final View child = record.tileView;
++            if (child.getVisibility() == GONE) continue;
++            final int row = visibleIndex / columns;
++            final int column = visibleIndex % columns;
++            int childLeft = getPaddingLeft() + column * (mCellWidth + mGap);
++            if (rtl) {
++                childLeft = getWidth() - getPaddingRight() - mCellWidth
++                        - column * (mCellWidth + mGap);
++            }
++            final int childTop = getPaddingTop() + row * (mTileHeight + mGap);
++            child.layout(childLeft, childTop, childLeft + mCellWidth,
++                    childTop + mTileHeight);
++            visibleIndex++;
++        }
++    }
++}
