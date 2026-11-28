@@ -17,7 +17,7 @@ if ! command -v zip >/dev/null 2>&1; then
 fi
 
 if command -v aapt >/dev/null 2>&1; then
-  if ! aapt dump badging "$APK" 2>/dev/null | grep -q "package: name=\x27com.android.systemui\x27"; then
+  if ! aapt dump badging "$APK" 2>/dev/null | grep -Fq "package: name='com.android.systemui'"; then
     echo "The supplied APK is not package com.android.systemui." >&2
     exit 3
   fi
