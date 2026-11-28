@@ -2,7 +2,7 @@ diff --git a/packages/SystemUI/src/com/android/systemui/qs/QSPanel.java b/packag
 index 61812b6d2a26029764207a7625d7bb82ebfeccf0..0000000000000000000000000000000000000000 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/QSPanel.java
 +++ b/packages/SystemUI/src/com/android/systemui/qs/QSPanel.java
-@@ -105,9 +105,8 @@
+@@ -105,8 +105,7 @@
      }
  
      protected void setupTileLayout() {
