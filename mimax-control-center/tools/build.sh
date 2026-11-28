@@ -19,7 +19,7 @@ mmm packages/SystemUI
 
 APK="$(find "$AOSP_ROOT/out/target/product" -path '*/system/priv-app/SystemUI/SystemUI.apk' -type f -print -quit)"
 if [[ -z "$APK" ]]; then
-  APK="$(find "$AOSP_ROOT/out/target/product" -path '*/obj/APPS/SystemUI_intermediates/package.apk' -type f -print -quit)"
+  APK="$(find "$AOSP_ROOT/out/target/common/obj/APPS/SystemUI_intermediates" -name 'package.apk' -type f -print -quit)"
 fi
 if [[ -z "$APK" ]]; then
   echo "Build command completed, but the expected SystemUI APK was not found." >&2
