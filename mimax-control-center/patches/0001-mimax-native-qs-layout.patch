@@ -17,7 +17,7 @@ new file mode 100644
 index 0000000000000000000000000000000000000000..0000000000000000000000000000000000000000
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/qs/MiMaxTileLayout.java
-@@ -105,9 +105,7 @@ public class QSPanel extends LinearLayout implements Tunable, Callback {
+@@ -0,0 +1,150 @@ public class QSPanel extends LinearLayout implements Tunable, Callback {
 +/*
 + * Copyright (C) 2026 Mi_Max
 + *
