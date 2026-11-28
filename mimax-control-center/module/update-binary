@@ -1,0 +1,15 @@
+#!/sbin/sh
+umask 022
+OUTFD="$2"
+ZIPFILE="$3"
+
+if [ -f /data/adb/magisk/util_functions.sh ]; then
+  . /data/adb/magisk/util_functions.sh
+elif [ -f /data/adb/magisk/util_functions.sh ]; then
+  . /data/adb/magisk/util_functions.sh
+else
+  echo "Magisk installer environment not found." > /proc/self/fd/"$OUTFD"
+  exit 1
+fi
+
+install_module
