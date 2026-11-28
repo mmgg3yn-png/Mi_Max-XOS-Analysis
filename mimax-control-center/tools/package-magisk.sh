@@ -22,7 +22,10 @@ cp "$APK" "$MOD/system/priv-app/SystemUI/SystemUI.apk"
 cp "$HERE/module/module.prop" "$MOD/module.prop"
 cp "$HERE/module/customize.sh" "$MOD/customize.sh"
 cp "$HERE/module/uninstall.sh" "$MOD/uninstall.sh"
-chmod 0755 "$MOD/customize.sh" "$MOD/uninstall.sh"
+mkdir -p "$MOD/META-INF/com/google/android"
+cp "$HERE/module/update-binary" "$MOD/META-INF/com/google/android/update-binary"
+cp "$HERE/module/updater-script" "$MOD/META-INF/com/google/android/updater-script"
+chmod 0755 "$MOD/customize.sh" "$MOD/uninstall.sh" "$MOD/META-INF/com/google/android/update-binary"
 
 (
   cd "$MOD"
