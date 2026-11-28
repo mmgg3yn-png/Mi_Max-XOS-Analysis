@@ -1,0 +1,44 @@
+name: Verify Mi_Max AOSP 7.1.2 patch
+
+on:
+  push:
+    paths:
+      - "mimax-control-center/**"
+      - ".github/workflows/verify-mimax-aosp712.yml"
+  pull_request:
+    paths:
+      - "mimax-control-center/**"
+      - ".github/workflows/verify-mimax-aosp712.yml"
+  workflow_dispatch:
+
+jobs:
+  patch-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Mi_Max project
+        uses: actions/checkout@v4
+        with:
+          ref: mimax-control-center-aosp-7.1.2
+          path: project
+
+      - name: Checkout exact AOSP 7.1.2 frameworks/base
+        uses: actions/checkout@v4
+        with:
+          repository: aosp-mirror/platform_frameworks_base
+          ref: android-7.1.2_r39
+          fetch-depth: 1
+          path: frameworks-base
+
+      - name: Verify patch applies cleanly
+        run: |
+          git -C frameworks-base apply --check "$GITHUB_WORKSPACE/project/mimax-control-center/patches/0001-mimax-native-qs-layout.patch"
+
+      - name: Verify patch metadata and module files
+        run: |
+          test -s project/mimax-control-center/sources.lock
+          test -s project/mimax-control-center/module/module.prop
+          test -s project/mimax-control-center/module/customize.sh
+          test -s project/mimax-control-center/module/update-binary
+          bash -n project/mimax-control-center/tools/apply.sh
+          bash -n project/mimax-control-center/tools/build.sh
+          bash -n project/mimax-control-center/tools/package-magisk.sh
