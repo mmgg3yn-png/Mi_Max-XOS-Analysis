@@ -16,6 +16,15 @@ if ! command -v zip >/dev/null 2>&1; then
   exit 2
 fi
 
+if command -v aapt >/dev/null 2>&1; then
+  if ! aapt dump badging "$APK" 2>/dev/null | grep -q "package: name=\x27com.android.systemui\x27"; then
+    echo "The supplied APK is not package com.android.systemui." >&2
+    exit 3
+  fi
+else
+  echo "Warning: aapt unavailable; package-name validation skipped." >&2
+fi
+
 rm -rf "$MOD"
 mkdir -p "$MOD/system/priv-app/SystemUI"
 cp "$APK" "$MOD/system/priv-app/SystemUI/SystemUI.apk"
