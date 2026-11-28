@@ -1,0 +1,8 @@
+AOSP_REPOSITORY=https://android.googlesource.com/platform/frameworks/base
+AOSP_TAG=android-7.1.2_r39
+AOSP_SYSTEMUI_PATH=packages/SystemUI
+QSPanel.java=61812b6d2a26029764207a7625d7bb82ebfeccf0
+QSTileHost.java=da698d8a95d4976425fa3fae6a81445870cab8ba
+QSTile.java=f743a4bf1a82588782eec47aefcd78ee325b47dd
+QSTileView.java=924779494bc129db5b3698d57a5236026cfec591
+TileLayout.java=a5a1eaaf6662caa1cf2a6fe0a6a00d57e02c8377
