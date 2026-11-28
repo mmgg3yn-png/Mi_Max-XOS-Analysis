@@ -2,10 +2,13 @@
 umask 022
 OUTFD="$2"
 ZIPFILE="$3"
+
 mount /data 2>/dev/null
 
 if [ -f /data/adb/magisk/util_functions.sh ]; then
   . /data/adb/magisk/util_functions.sh
+elif [ -f /data/magisk/util_functions.sh ]; then
+  . /data/magisk/util_functions.sh
 else
   echo "Magisk installer environment not found." > /proc/self/fd/"$OUTFD"
   exit 1
