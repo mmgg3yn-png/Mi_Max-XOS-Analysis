@@ -17,7 +17,7 @@ new file mode 100644
 index 0000000000000000000000000000000000000000..0000000000000000000000000000000000000000
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/qs/MiMaxTileLayout.java
-@@ -0,0 +1,150 @@ public class QSPanel extends LinearLayout implements Tunable, Callback {
+@@ -0,0 +1,154 @@ public class QSPanel extends LinearLayout implements Tunable, Callback {
 +/*
 + * Copyright (C) 2026 Mi_Max
 + *
@@ -38,6 +38,7 @@ index 0000000000000000000000000000000000000000..00000000000000000000000000000000
 +import android.content.Context;
 +import android.content.res.Resources;
 +import android.graphics.Color;
++import android.graphics.drawable.GradientDrawable;
 +import android.util.AttributeSet;
 +import android.view.View;
 +import android.view.ViewGroup;
@@ -86,7 +87,10 @@ index 0000000000000000000000000000000000000000..00000000000000000000000000000000
 +        if (mRecords.contains(tile)) return;
 +        mRecords.add(tile);
 +        tile.tile.setListening(this, mListening);
-+        tile.tileView.setBackgroundColor(Color.rgb(42, 45, 53));
++        GradientDrawable tileBackground = new GradientDrawable();
++        tileBackground.setColor(Color.rgb(42, 45, 53));
++        tileBackground.setCornerRadius(18 * getResources().getDisplayMetrics().density);
++        tile.tileView.setBackground(tileBackground);
 +        addView(tile.tileView);
 +        requestLayout();
 +    }
