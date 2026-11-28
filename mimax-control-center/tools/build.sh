@@ -9,7 +9,7 @@ if [[ -z "$AOSP_ROOT" || ! -f "$AOSP_ROOT/build/envsetup.sh" ]]; then
 fi
 
 TARGET="${2:-aosp_arm-userdebug}"
-"$HERE/tools/apply.sh" "$AOSP_ROOT"
+bash "$HERE/tools/apply.sh" "$AOSP_ROOT"
 
 cd "$AOSP_ROOT"
 # shellcheck disable=SC1091
@@ -27,4 +27,4 @@ if [[ -z "$APK" ]]; then
 fi
 
 echo "Built SystemUI APK: $APK"
-"$HERE/tools/package-magisk.sh" "$APK"
+bash "$HERE/tools/package-magisk.sh" "$APK"
