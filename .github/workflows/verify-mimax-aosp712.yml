@@ -29,6 +29,24 @@ jobs:
           remove-haskell: 'true'
           remove-codeql: 'true'
 
+      # The disk-space action moves the workspace to a large LVM volume,
+      # but Docker's default storage remains on the nearly-full root filesystem.
+      # Relocate Docker/containerd storage onto that workspace volume before
+      # pulling the legacy build container, otherwise apt cannot unpack its toolchain.
+      - name: Move Docker storage onto build volume
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo systemctl stop docker.service docker.socket containerd.service || true
+          sudo rm -rf /var/lib/docker /var/lib/containerd
+          sudo mkdir -p "$GITHUB_WORKSPACE/.docker-data" "$GITHUB_WORKSPACE/.containerd-data"
+          sudo ln -s "$GITHUB_WORKSPACE/.docker-data" /var/lib/docker
+          sudo ln -s "$GITHUB_WORKSPACE/.containerd-data" /var/lib/containerd
+          sudo systemctl start containerd.service
+          sudo systemctl start docker.service
+          docker info --format 'Docker Root Dir: {{.DockerRootDir}}'
+          df -h "$GITHUB_WORKSPACE"
+
       - name: Checkout Mi_Max project
         uses: actions/checkout@v4
         with:
