@@ -29,11 +29,16 @@ jobs:
           fetch-depth: 1
           path: frameworks-base
 
-      - name: Verify patch applies cleanly
+      - name: Verify patch applies and creates the native tile layout
         run: |
-          git -C frameworks-base apply --check "$GITHUB_WORKSPACE/project/mimax-control-center/patches/0001-mimax-native-qs-layout.patch"
+          PATCH="$GITHUB_WORKSPACE/project/mimax-control-center/patches/0001-mimax-native-qs-layout.patch"
+          git -C frameworks-base apply --check "$PATCH"
+          git -C frameworks-base apply "$PATCH"
+          grep -q 'new MiMaxTileLayout(mContext)' frameworks-base/packages/SystemUI/src/com/android/systemui/qs/QSPanel.java
+          test -s frameworks-base/packages/SystemUI/src/com/android/systemui/qs/MiMaxTileLayout.java
+          git -C frameworks-base diff --check
 
-      - name: Verify patch metadata and module files
+      - name: Verify module scripts
         run: |
           test -s project/mimax-control-center/sources.lock
           test -s project/mimax-control-center/module/module.prop
